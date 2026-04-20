@@ -34,15 +34,23 @@ class YCDetailResult(BaseModel):
 
 
 async def discover_companies(
-    batch: str,
+    batch: str | None,
     max_companies: int,
     headless: bool = True,
     concurrency: int = 5,
+    company_name: str | None = None,
 ) -> list[YCCompany]:
-    """Two-phase discovery: list page -> parallel detail pages."""
-    # Phase 1: Get company list from directory
-    logger.info(f"Phase 1: Scraping YC directory for batch {batch}")
-    entries = await _scrape_directory(batch, max_companies, headless)
+    """Two-phase discovery: list page -> parallel detail pages.
+
+    If company_name is provided instead of batch, searches YC for that specific company.
+    """
+    if company_name:
+        logger.info(f"Single company mode: searching for '{company_name}'")
+        entries = await _search_single_company(company_name, headless)
+    else:
+        logger.info(f"Phase 1: Scraping YC directory for batch {batch}")
+        entries = await _scrape_directory(batch, max_companies, headless)
+
     logger.info(f"Found {len(entries)} companies in directory")
 
     # Phase 2: Scrape detail pages in parallel
@@ -69,6 +77,43 @@ async def discover_companies(
             companies.append(result)
 
     return companies
+
+
+async def _search_single_company(
+    company_name: str, headless: bool
+) -> list[YCDirectoryEntry]:
+    """Search YC for a specific company by name."""
+    llm = ChatAnthropic(model="claude-sonnet-4-6")
+    session = BrowserSession(
+        browser_profile=BrowserProfile(headless=headless)
+    )
+
+    agent = Agent(
+        task=(
+            f"Navigate to https://www.ycombinator.com/companies?q={company_name}\n"
+            f"Find the company '{company_name}' in the results.\n"
+            f"Extract:\n"
+            f"- name: the company name\n"
+            f"- yc_url: the full URL to their YC company page\n"
+            f"- description: their one-line description\n"
+            f"- batch: their YC batch\n"
+        ),
+        llm=llm,
+        browser_session=session,
+        output_model_schema=YCDirectoryResult,
+        max_failures=3,
+        use_vision=True,
+    )
+
+    history = await agent.run(max_steps=10)
+    await session.stop()
+
+    raw = history.final_result()
+    if raw is None:
+        raise RuntimeError(f"Could not find company '{company_name}' on YC")
+
+    parsed = YCDirectoryResult.model_validate_json(raw)
+    return parsed.companies[:1]
 
 
 async def _scrape_directory(
