@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YC Outreach Dashboard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0a; color: #e0e0e0; padding: 2rem; }
+  h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #fff; }
+  .subtitle { color: #888; margin-bottom: 2rem; font-size: 0.9rem; }
+  .stats { display: flex; gap: 1.5rem; margin-bottom: 2rem; flex-wrap: wrap; }
+  .stat-card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 1rem 1.5rem; min-width: 150px; }
+  .stat-value { font-size: 1.5rem; font-weight: 700; color: #fff; }
+  .stat-label { font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+  .source-stats { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+  .source-badge { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 6px; padding: 0.5rem 1rem; font-size: 0.8rem; }
+  .source-badge .rate { font-weight: 700; }
+  .rate-high { color: #4ade80; }
+  .rate-mid { color: #fbbf24; }
+  .rate-low { color: #f87171; }
+  table { width: 100%; border-collapse: collapse; background: #1a1a1a; border-radius: 8px; overflow: hidden; }
+  th { background: #111; text-align: left; padding: 0.75rem 1rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #888; cursor: pointer; user-select: none; border-bottom: 1px solid #2a2a2a; }
+  th:hover { color: #fff; }
+  th.sorted-asc::after { content: ' ▲'; }
+  th.sorted-desc::after { content: ' ▼'; }
+  td { padding: 0.75rem 1rem; border-bottom: 1px solid #1f1f1f; font-size: 0.85rem; vertical-align: top; }
+  tr:hover { background: #222; }
+  .hook-strength { display: inline-block; width: 2rem; height: 2rem; border-radius: 50%; text-align: center; line-height: 2rem; font-weight: 700; font-size: 0.8rem; }
+  .hs-high { background: #166534; color: #4ade80; }
+  .hs-mid { background: #713f12; color: #fbbf24; }
+  .hs-low { background: #7f1d1d; color: #f87171; }
+  .email-toggle { cursor: pointer; color: #60a5fa; text-decoration: underline; font-size: 0.8rem; }
+  .email-body { display: none; margin-top: 0.5rem; padding: 0.75rem; background: #111; border-radius: 4px; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; }
+  .email-body.visible { display: block; }
+  .sources-used { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+  .source-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .source-dot.success { background: #4ade80; }
+  .source-dot.fail { background: #f87171; }
+  a { color: #60a5fa; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<h1>YC Outreach Dashboard</h1>
+<p class="subtitle">{{ results|length }} companies researched | Generated {{ timestamp }}</p>
+
+<div class="stats">
+  <div class="stat-card">
+    <div class="stat-value">{{ results|length }}</div>
+    <div class="stat-label">Companies</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">${{ "%.2f"|format(summary.total_cost) }}</div>
+    <div class="stat-label">Total Cost</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">${{ "%.3f"|format(avg_cost) }}</div>
+    <div class="stat-label">Avg / Company</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ summary.total_tokens|int }}</div>
+    <div class="stat-label">Total Tokens</div>
+  </div>
+</div>
+
+<div class="source-stats">
+  {% for source, stats in summary.sources.items() %}
+  <div class="source-badge">
+    {{ source }}:
+    <span class="rate {% if stats.success_rate >= 0.8 %}rate-high{% elif stats.success_rate >= 0.5 %}rate-mid{% else %}rate-low{% endif %}">
+      {{ "%.0f"|format(stats.success_rate * 100) }}%
+    </span>
+    ({{ stats.succeeded }}/{{ stats.attempted }})
+  </div>
+  {% endfor %}
+</div>
+
+<table id="dashboard-table">
+  <thead>
+    <tr>
+      <th data-sort="name">Company</th>
+      <th data-sort="stage">Stage</th>
+      <th data-sort="hook" data-sort-type="number">Hook</th>
+      <th>Outreach Hook</th>
+      <th>Email</th>
+      <th>Sources</th>
+      <th data-sort="cost" data-sort-type="number">Cost</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in results %}
+    <tr>
+      <td>
+        <a href="{{ r.company.website_url or r.company.yc_url }}" target="_blank">{{ r.company.name }}</a>
+        <br><span style="color:#888;font-size:0.75rem">{{ r.company.batch }}</span>
+      </td>
+      <td>{{ r.synthesis.funding_stage }}</td>
+      <td>
+        <span class="hook-strength {% if r.synthesis.hook_strength >= 7 %}hs-high{% elif r.synthesis.hook_strength >= 4 %}hs-mid{% else %}hs-low{% endif %}"
+              data-value="{{ r.synthesis.hook_strength }}">
+          {{ r.synthesis.hook_strength }}
+        </span>
+      </td>
+      <td>{{ r.synthesis.outreach_hook }}</td>
+      <td>
+        <strong>{{ r.email.subject }}</strong>
+        <br><span class="email-toggle" onclick="this.nextElementSibling.classList.toggle('visible')">show email</span>
+        <div class="email-body">{{ r.email.body }}</div>
+      </td>
+      <td>
+        <div class="sources-used" title="{{ r.profile.research_metadata.sources_succeeded|join(', ') }}">
+          {% for s in r.profile.research_metadata.sources_attempted %}
+          <span class="source-dot {% if s in r.profile.research_metadata.sources_succeeded %}success{% else %}fail{% endif %}"
+                title="{{ s }}: {% if s in r.profile.research_metadata.sources_succeeded %}OK{% else %}{{ r.profile.research_metadata.sources_failed.get(s, 'failed') }}{% endif %}"></span>
+          {% endfor %}
+        </div>
+      </td>
+      <td>${{ "%.3f"|format(r.cost_usd) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<script>
+document.querySelectorAll('th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const table = th.closest('table');
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const col = th.cellIndex;
+    const isNumber = th.dataset.sortType === 'number';
+    const isAsc = th.classList.contains('sorted-asc');
+
+    table.querySelectorAll('th').forEach(h => h.classList.remove('sorted-asc', 'sorted-desc'));
+    th.classList.add(isAsc ? 'sorted-desc' : 'sorted-asc');
+
+    rows.sort((a, b) => {
+      let va = a.cells[col].textContent.trim();
+      let vb = b.cells[col].textContent.trim();
+      if (isNumber) {
+        va = parseFloat(va.replace('$', '')) || 0;
+        vb = parseFloat(vb.replace('$', '')) || 0;
+      }
+      if (va < vb) return isAsc ? 1 : -1;
+      if (va > vb) return isAsc ? -1 : 1;
+      return 0;
+    });
+
+    rows.forEach(r => tbody.appendChild(r));
+  });
+});
+</script>
+
+</body>
+</html>
