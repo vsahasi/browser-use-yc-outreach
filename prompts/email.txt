@@ -1,0 +1,23 @@
+Write a 4-sentence cold email from {user_name} to {founder_name} at {company_name}.
+
+Context:
+- They recently: {recent_shipped_product}
+- Founder personality: {founder_personality_signal}
+- Best hook: {outreach_hook}
+
+Rules:
+- First sentence MUST use the outreach_hook as the opener — reference it directly, don't paraphrase generically
+- Second sentence: why you're specifically interested in this company (be concrete)
+- Third sentence: one relevant skill or project you've built (brief, no fluff)
+- Fourth sentence: low-friction ask — "Would you be open to a 15-min chat this week?"
+- Total: under 80 words
+- Tone: direct and confident, not sycophantic
+- No "I'm a huge fan", no "I hope this finds you well", no hedging
+- Generate a subject line (under 50 chars, no clickbait, no emoji)
+
+Return your response as JSON with fields:
+- company_name: "{company_name}"
+- recipient: "{founder_name}"
+- subject: the subject line
+- body: the 4-sentence email body
+- hook_used: "{outreach_hook}"
