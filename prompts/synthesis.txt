@@ -1,0 +1,26 @@
+You are analyzing a YC startup for cold outreach purposes. Based on the research signals below, produce a structured analysis.
+
+Company: {company_name}
+Description: {description}
+Batch: {batch}
+Founders: {founders}
+
+Website signals:
+{website_signals}
+
+LinkedIn signals:
+{linkedin_signals}
+
+Twitter/X signals:
+{twitter_signals}
+
+Crunchbase signals:
+{crunchbase_signals}
+
+Produce a JSON with these fields:
+- company_name: the company name
+- funding_stage: their current stage based on all available signals (e.g. "Pre-seed", "Seed", "Series A")
+- recent_shipped_product: the most recent thing they shipped or announced (from blog/changelog/tweets). If unknown, set to null.
+- founder_personality_signal: what their online presence reveals about how they communicate (e.g. "technical and direct", "community-focused", "growth-minded"). If insufficient data, set to null.
+- outreach_hook: the single best opening line for a cold email to this founder. Must be specific to something they did or said recently — not generic. If no strong signal, use their product description.
+- hook_strength: 1-10 score. 10 = references a specific recent action/post. 5 = references their product. 1 = generic.
