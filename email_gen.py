@@ -1,4 +1,5 @@
 import logging
+import re
 from pathlib import Path
 
 import anthropic
@@ -44,6 +45,9 @@ async def generate_email(
     )
 
     text = response.content[0].text
+    # Strip markdown code fences if present
+    text = re.sub(r'^```(?:json)?\s*\n?', '', text.strip())
+    text = re.sub(r'\n?```\s*$', '', text.strip())
     return OutreachEmail.model_validate_json(text)
 
 

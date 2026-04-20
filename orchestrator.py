@@ -9,9 +9,7 @@ from models import (
 )
 from agents.discovery import discover_companies
 from agents.website import research_website
-from agents.linkedin import research_linkedin
 from agents.twitter import research_twitter
-from agents.crunchbase import research_crunchbase
 from synthesis import synthesize_all
 from email_gen import generate_emails
 from dashboard import render_dashboard
@@ -28,12 +26,8 @@ async def research_company(company, semaphore, config, tracker):
 
     if company.website_url:
         tasks["website"] = research_website(company, semaphore, config.headless)
-    if not config.skip_linkedin:
-        tasks["linkedin"] = research_linkedin(company, semaphore, config.headless)
     if not config.skip_twitter:
         tasks["twitter"] = research_twitter(company, semaphore, config.headless)
-    if not config.skip_crunchbase:
-        tasks["crunchbase"] = research_crunchbase(company, semaphore, config.headless)
 
     sources_attempted = list(tasks.keys())
     results = await asyncio.gather(*tasks.values(), return_exceptions=True)
@@ -42,9 +36,7 @@ async def research_company(company, semaphore, config, tracker):
     source_results = dict(zip(tasks.keys(), results))
 
     website = None
-    linkedin = None
     twitter = None
-    crunchbase = None
     sources_succeeded = []
     sources_failed = {}
 
@@ -62,12 +54,8 @@ async def research_company(company, semaphore, config, tracker):
 
             if source == "website":
                 website = result
-            elif source == "linkedin":
-                linkedin = result
             elif source == "twitter":
                 twitter = result
-            elif source == "crunchbase":
-                crunchbase = result
 
     duration = time.time() - start
     meta = ResearchMetadata(
@@ -82,9 +70,9 @@ async def research_company(company, semaphore, config, tracker):
     return CompanyProfile(
         company=company,
         website=website,
-        linkedin=linkedin,
+        linkedin=None,
         twitter=twitter,
-        crunchbase=crunchbase,
+        crunchbase=None,
         research_metadata=meta,
     )
 

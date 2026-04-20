@@ -15,7 +15,7 @@ Rules:
 - No "I'm a huge fan", no "I hope this finds you well", no hedging
 - Generate a subject line (under 50 chars, no clickbait, no emoji)
 
-Return your response as JSON with fields:
+Respond with ONLY raw JSON (no markdown, no ```json blocks, no explanation). The JSON must have these fields:
 - company_name: "{company_name}"
 - recipient: "{founder_name}"
 - subject: the subject line

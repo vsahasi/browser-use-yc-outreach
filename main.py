@@ -23,7 +23,7 @@ def cli():
 @click.option("--batch", default=None, help="YC batch to research (e.g. W25, S24)")
 @click.option("--company", default=None, help="Single company name to research")
 @click.option("--max-companies", default=20, help="Max companies to process")
-@click.option("--concurrency", default=5, help="Max parallel browser sessions")
+@click.option("--concurrency", default=3, help="Max parallel browser sessions")
 @click.option("--headless/--no-headless", default=True, help="Run browsers in headless mode")
 @click.option("--skip-linkedin", is_flag=True, help="Skip LinkedIn research")
 @click.option("--skip-twitter", is_flag=True, help="Skip Twitter/X research")

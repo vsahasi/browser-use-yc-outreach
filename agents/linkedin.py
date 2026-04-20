@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 from browser_use import Agent, BrowserSession, BrowserProfile
-from langchain_anthropic import ChatAnthropic
+from browser_use.llm.anthropic.chat import ChatAnthropic
 
 from models import LinkedInSignals, YCCompany
 
@@ -44,7 +44,7 @@ async def research_linkedin(
             step_timeout=120,
         )
 
-        history = await agent.run(max_steps=20)
+        history = await asyncio.wait_for(agent.run(max_steps=10), timeout=120)
         await session.stop()
 
         raw = history.final_result()

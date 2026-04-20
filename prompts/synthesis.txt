@@ -17,7 +17,7 @@ Twitter/X signals:
 Crunchbase signals:
 {crunchbase_signals}
 
-Produce a JSON with these fields:
+Respond with ONLY raw JSON (no markdown, no ```json blocks, no explanation). The JSON must have these fields:
 - company_name: the company name
 - funding_stage: their current stage based on all available signals (e.g. "Pre-seed", "Seed", "Series A")
 - recent_shipped_product: the most recent thing they shipped or announced (from blog/changelog/tweets). If unknown, set to null.

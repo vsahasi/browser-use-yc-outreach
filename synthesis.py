@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from pathlib import Path
 
 import anthropic
@@ -48,6 +49,9 @@ async def synthesize(
     )
 
     text = response.content[0].text
+    # Strip markdown code fences if present
+    text = re.sub(r'^```(?:json)?\s*\n?', '', text.strip())
+    text = re.sub(r'\n?```\s*$', '', text.strip())
     return SynthesizedProfile.model_validate_json(text)
 
 

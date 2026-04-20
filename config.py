@@ -9,7 +9,7 @@ class PipelineConfig:
     batch: str | None = None
     company: str | None = None
     max_companies: int = 20
-    concurrency: int = 5
+    concurrency: int = 3
     headless: bool = True
     skip_linkedin: bool = False
     skip_twitter: bool = False
